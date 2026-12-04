@@ -1,0 +1,40 @@
+#!/bin/bash
+# Omarchy's shell launcher, with the Neon Foundry lattice on its startup cover.
+# Hyprland starts omarchy-launch-shell by name, and /usr/local/bin comes before
+# /usr/bin on the session's PATH, so this runs in place of Omarchy's.
+#
+# The startup cover (shell/startup-cover.qml) keeps the boot splash's look on
+# screen from Hyprland's first frame until the desktop is ready, and loads
+# Omarchy's logo from $OMARCHY_PATH. Each time, this copies the launcher and the
+# cover into the session's runtime directory, points the cover at the lattice
+# and the launcher at that cover, and runs the copy. The cover's copy sits among
+# links to the rest of Omarchy's shell, which its imports need.
+#
+# If Omarchy's files are not the ones this was made for, or the copy cannot be
+# made, it runs Omarchy's launcher unchanged: the launcher also starts the bar
+# and the lock screen.
+
+omarchy=/usr/share/omarchy
+here=/usr/local/share/neon-foundry/login
+launcher=/usr/bin/omarchy-launch-shell
+copy=${XDG_RUNTIME_DIR:-/tmp}/neon-foundry-shell
+
+make_copy() {
+  local entry
+  rm -rf "$copy" && mkdir -p "$copy/shell" || return 1
+  for entry in "$omarchy"/shell/* "$omarchy"/shell/.[!.]*; do
+    [[ -e $entry && ${entry##*/} != startup-cover.qml ]] || continue
+    ln -s "$entry" "$copy/shell/" || return 1
+  done
+  sed "s|Quickshell.env(\"OMARCHY_PATH\") + \"/default/splash/ui/Logo.qml\"|\"$here/Logo.qml\"|" \
+    "$omarchy/shell/startup-cover.qml" >"$copy/shell/startup-cover.qml" &&
+    sed "s|\"\$OMARCHY_PATH/shell/startup-cover.qml\"|\"$copy/shell/startup-cover.qml\"|" \
+      "$launcher" >"$copy/omarchy-launch-shell"
+}
+
+if [[ -n $XDG_RUNTIME_DIR && ${OMARCHY_PATH:-} == "$omarchy" ]] &&
+  sha256sum --quiet --check "$here/cover.sha256" >/dev/null 2>&1 && make_copy; then
+  exec bash "$copy/omarchy-launch-shell" "$@"
+fi
+
+exec "$launcher" "$@"

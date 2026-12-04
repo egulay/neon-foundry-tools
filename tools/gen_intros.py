@@ -35,7 +35,7 @@ import gen_backgrounds as G
 import sprites as S
 from canvas import Canvas, hex_rgb
 
-FPS = 30
+FPS = 60
 DURATION = 6.0     # Omarchy asks for five to seven seconds
 SETTLE = 5.2       # every motion has finished by here; the rest is the still
 
@@ -313,8 +313,8 @@ class Abduction(Scene):
 
 class Patrol(Scene):
     """The snake comes the rest of the way out of the wormhole along the
-    wallpaper's curve, tongue flicking, while the rings turn and the beetles
-    get out of its way."""
+    wallpaper's curve, tongue flicking, while the rings slow to a stop and the
+    beetles get out of its way."""
 
     ARRIVE = 5.0
     OUT_AT_START = 0.5       # how much of the snake is already out
@@ -346,7 +346,15 @@ class Patrol(Scene):
     def draw(self, c, t):
         n, girth, path = self.n, self.girth, self.path
         start = self.OUT_AT_START * (n - 1)
-        head = int(round(start + (n - 1 - start) * ease_out(t / self.ARRIVE)))
+        # The head glides between the path's samples rather than jumping a
+        # sample at a time, and comes to rest on the last one.
+        head = start + (n - 1 - start) * ease_out(t / self.ARRIVE)
+
+        def at(k):
+            i = min(int(k), n - 2)
+            f = k - i
+            (x0, y0), (x1, y1) = path[i], path[i + 1]
+            return x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
 
         # Tail first, so each blob is overlapped by the thicker one ahead of
         # it. Segment i sits i samples behind the head; what is still behind
@@ -355,17 +363,17 @@ class Patrol(Scene):
             j = head - i
             if j < 0:
                 continue
-            bx, by = path[j]
+            bx, by = at(j)
             taper = 1 - (i / max(1, n - 1)) * 0.68
             size = max(3, round(girth * taper))
             col = "#8fbf00" if (i // 4) % 2 else S.PALETTE[0]
             c.rect(bx - size / 2, by - size / 2, size, size, col)
 
-        hx, hy = path[head]
+        hx, hy = at(head)
         hs = round(girth * 1.15)
         c.rect(hx - hs / 2, hy - hs / 2, hs, hs, S.PALETTE[0])
 
-        ahead = path[max(0, head - min(8, n - 1))]
+        ahead = at(max(0, head - min(8, n - 1)))
         vx, vy = hx - ahead[0], hy - ahead[1]
         mag = max(1e-6, (vx * vx + vy * vy) ** 0.5)
         dx, dy = vx / mag, vy / mag
@@ -387,9 +395,12 @@ class Patrol(Scene):
 
         disc(c, hx, hy, 300, S.PALETTE[0], 0.09)
 
-        # The rings turn in alternate directions, as on the unlock screen.
+        # The rings turn in alternate directions, as on the unlock screen, at
+        # its speed to begin with, and slow evenly to a stop at ARRIVE, on the
+        # wallpaper's angles.
         left = max(0.0, self.ARRIVE - t)
-        spins = [s - (1 if ring % 2 == 0 else -1) * self.RING_TURN * left
+        turned = self.RING_TURN * left * left / (2 * self.ARRIVE)
+        spins = [s - (1 if ring % 2 == 0 else -1) * turned
                  for ring, s in enumerate(self.spins)]
         wormhole(c, self.coarse[0][0], self.coarse[0][1], 10.0, spins)
 

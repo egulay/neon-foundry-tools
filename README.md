@@ -134,7 +134,8 @@ and again when the theme or that wallpaper is chosen, then hands over to the
 still. Four of the wallpapers have one, each the matching unlock scene played
 out on it: the saucer drifting in over the abduction, the crew walking to
 their posts, the snake coming out of the wormhole, and the cat, the lamb and
-the devil on the off-shift wallpaper. Six seconds, H.264, no sound.
+the devil on the off-shift wallpaper. Six seconds at 60 frames a second,
+H.264, no sound.
 
 Every character finishes where its wallpaper has it, so the hand-over shows
 no jump. The renderer draws each scene again from the same `--size` and
@@ -154,8 +155,8 @@ Since 4.6 Omarchy draws the boot splash, where the disk password is typed,
 and the login screen itself, in Quickshell. It takes the four colours from
 `colors.toml` and draws its own logo, so a theme's `unlock.png` is no longer
 read. `login-logo.sh` swaps that one file, `Logo.qml`, for `login/Logo.qml`,
-which draws the theme's `unlock.png` above Omarchy's lock and password field,
-at its own size and never recoloured. Omarchy's files stay untouched:
+which draws the theme's `unlock.png` at half its size above Omarchy's lock and
+password field, never recoloured. Omarchy's files stay untouched:
 
 - **Boot splash:** a mkinitcpio hook, `/etc/initcpio/install/neon-foundry-splash`,
   runs right after `omarchy-splash` and puts the two files into the boot
@@ -165,11 +166,23 @@ at its own size and never recoloured. Omarchy's files stay untouched:
   screen shows only after logging out. `omarchy system login` rewrites
   greetd's configuration, which brings Omarchy's logo back until the script
   runs again.
+- **Startup cover:** after the disk password, Omarchy shows the boot splash's
+  look again while the desktop loads, with its logo read from
+  `/usr/share/omarchy`. `/usr/local/bin/omarchy-launch-shell`, which the
+  session finds before Omarchy's, runs Omarchy's launcher with that cover
+  pointed at `login/Logo.qml`.
+- **Shutdown and reboot:** Plymouth still draws this screen, from
+  `/var/lib/omarchy/login/shutdown.png`, an Omarchy icon that Omarchy paints
+  in the theme's accent whenever the theme's colours change. It renders it
+  with `omarchy-theme-set-splash-icon`, and
+  `/usr/local/bin/omarchy-theme-set-splash-icon`, found first, writes the
+  lattice instead.
 
-Both swap only while Omarchy's files match `login/upstream.sha256`. On the
-boot splash a logo file that no longer fits would not crash it, which would
-fall back to a text prompt: it would leave a black screen with nowhere to
-type the password. So after an Omarchy update that changes these screens,
+The first three swap only while Omarchy's files match `login/upstream.sha256`
+and `login/cover.sha256`. On the boot splash a logo file that no longer fits
+would not crash it, which would fall back to a text prompt: it would leave a
+black screen with nowhere to type the password. The launcher also starts the
+bar and the lock screen. So after an Omarchy update that changes these files,
 Omarchy's own logo shows until the hashes are checked and updated. The
 install script warns when that is the case.
 
@@ -247,6 +260,9 @@ login/
   zz-neon-foundry-splash.conf  places that hook after omarchy-splash
   greeter            greetd's login screen, with the same swap
   upstream.sha256    the Omarchy files the swap was made for
+  omarchy-launch-shell  Omarchy's launcher, with the lattice on its startup cover
+  cover.sha256       the Omarchy files that one was made for
+  omarchy-theme-set-splash-icon  the lattice on the shutdown screen
 lock/
   LockView.qml       Omarchy's view + one Neon Foundry block
   FoundryScene.qml   picks a scene at random

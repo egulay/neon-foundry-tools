@@ -1,0 +1,15 @@
+#!/bin/bash
+# The Neon Foundry lattice on Omarchy's shutdown and reboot screen, in place of
+# the Omarchy icon. Plymouth and the shell's shutdown cover both show
+# /var/lib/omarchy/login/shutdown.png, which omarchy-theme-set-splash-colors
+# renders by running `omarchy-theme-set-splash-icon <accent> <output>` as root,
+# with /usr/local/bin first on its PATH. So this runs in place of Omarchy's, and
+# writes the lattice instead. Without the lattice it runs Omarchy's.
+
+logo=/usr/local/share/neon-foundry/login/logo.png
+
+if (( $# == 2 )) && [[ -f $logo ]]; then
+  exec cp -- "$logo" "$2"
+fi
+
+exec /usr/bin/omarchy-theme-set-splash-icon "$@"

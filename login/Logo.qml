@@ -1,8 +1,9 @@
 import QtQuick
 
 // Neon Foundry: the lattice in place of the Omarchy wordmark, on the boot
-// splash and the login screen. It replaces Omarchy's ui/Logo.qml, and nothing
-// else changes: Splash.qml still draws the lock, the password field and the
+// splash, the login screen and the startup cover. It replaces Omarchy's
+// ui/Logo.qml, and nothing else changes: Splash.qml still draws the lock, the
+// password field and the
 // progress bar, and still lays this item out as the wordmark's box, centred,
 // with the field 40px under it.
 //
