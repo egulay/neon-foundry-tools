@@ -14,7 +14,9 @@
 #                  copy of its screen with the same file swapped.
 #   startup cover  shown between the boot splash and the desktop.
 #                  /usr/local/bin/omarchy-launch-shell runs Omarchy's launcher
-#                  with the cover pointed at login/Logo.qml.
+#                  with the cover pointed at login/Logo.qml. A marked block in
+#                  ~/.config/hypr/autostart.lua puts /usr/local/bin ahead of
+#                  Omarchy's bin on the session's PATH, so it is found first.
 #   shutdown       /usr/local/bin/omarchy-theme-set-splash-icon writes the
 #                  lattice where Omarchy writes its icon, shutdown.png.
 # The first three swap only while Omarchy's files match login/upstream.sha256
@@ -38,6 +40,39 @@ LOGIN_STATE=/var/lib/omarchy/login
 
 say() { printf '\033[32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[33m==>\033[0m %s\n' "$*" >&2; }
+
+# Omarchy's Hyprland config puts its own bin first on the PATH of everything
+# the session starts, and that bin links to Omarchy's omarchy-launch-shell. The
+# user's autostart.lua loads after it, so a block there can put /usr/local/bin
+# back ahead. Nothing else in /usr/local/bin is also in Omarchy's bin.
+HYPR_AUTOSTART=$HOME/.config/hypr/autostart.lua
+BLOCK_BEGIN="-- neon-foundry begin"
+BLOCK_END="-- neon-foundry end"
+
+remove_path_block() {
+  [[ -f $HYPR_AUTOSTART ]] && sed -i "/^$BLOCK_BEGIN/,/^$BLOCK_END\$/d" "$HYPR_AUTOSTART"
+  return 0
+}
+
+add_path_block() {
+  remove_path_block
+  cat >>"$HYPR_AUTOSTART" <<LUA
+$BLOCK_BEGIN: /usr/local/bin ahead of Omarchy's bin, so the session
+-- starts the omarchy-launch-shell that puts the lattice on the startup cover.
+-- Written and removed by neon-foundry-tools/tools/login-logo.sh.
+do
+  local omarchy_bin = (os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/bin"
+  local path = { "/usr/local/bin", omarchy_bin }
+  for entry in (os.getenv("PATH") or "/usr/bin"):gmatch("[^:]+") do
+    if entry ~= "/usr/local/bin" and entry ~= omarchy_bin then
+      table.insert(path, entry)
+    end
+  end
+  hl.env("PATH", table.concat(path, ":"))
+end
+$BLOCK_END
+LUA
+}
 
 # --- the privileged half --------------------------------------------------------
 if [[ ${1:-} == --as-root ]]; then
@@ -108,7 +143,7 @@ case ${1:-} in
 "") ;;
 --revert) mode=revert ;;
 -h | --help)
-  sed -n '2,25p' "$SELF" | sed 's/^# \?//'
+  sed -n '2,27p' "$SELF" | sed 's/^# \?//'
   exit 0
   ;;
 *)
@@ -142,6 +177,14 @@ if [[ $mode == install ]]; then
     warn "It installs, but the cover shows Omarchy's logo until login/cover.sha256 is updated."
   fi
   args+=("$logo")
+  if [[ -f $HYPR_AUTOSTART ]]; then
+    add_path_block
+    say "$HYPR_AUTOSTART puts /usr/local/bin first on the session's PATH"
+  else
+    warn "No $HYPR_AUTOSTART: the startup cover keeps Omarchy's logo"
+  fi
+else
+  remove_path_block
 fi
 
 if [[ -t 0 ]]; then

@@ -168,9 +168,11 @@ password field, never recoloured. Omarchy's files stay untouched:
   runs again.
 - **Startup cover:** after the disk password, Omarchy shows the boot splash's
   look again while the desktop loads, with its logo read from
-  `/usr/share/omarchy`. `/usr/local/bin/omarchy-launch-shell`, which the
-  session finds before Omarchy's, runs Omarchy's launcher with that cover
-  pointed at `login/Logo.qml`.
+  `/usr/share/omarchy`. `/usr/local/bin/omarchy-launch-shell` runs Omarchy's
+  launcher with that cover pointed at `login/Logo.qml`. Omarchy's Hyprland
+  config puts its own bin first on the session's PATH, so the script also
+  adds a marked block to `~/.config/hypr/autostart.lua` that puts
+  `/usr/local/bin` back ahead of it.
 - **Shutdown and reboot:** Plymouth still draws this screen, from
   `/var/lib/omarchy/login/shutdown.png`, an Omarchy icon that Omarchy paints
   in the theme's accent whenever the theme's colours change. It renders it
