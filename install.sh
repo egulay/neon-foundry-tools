@@ -22,6 +22,9 @@
 #   3. The unlock screens. Omarchy's lock screen is the Quickshell plugin
 #      omarchy.lock. It is cloned to <user>.lock and only LockView.qml is
 #      replaced; Service.qml, the PAM flows, stays byte-identical to Omarchy's.
+#   4. The boot and login logo. Omarchy 4.6 draws those screens itself and
+#      reads no logo from a theme; tools/login-logo.sh puts the lattice in
+#      place of Omarchy's. It asks for root.
 
 set -euo pipefail
 
@@ -143,6 +146,10 @@ else
   omarchy restart shell >/dev/null 2>&1 || true
 fi
 
+# --- 4. the boot and login logo ----------------------------------------------
+"$SOURCE_DIR/tools/login-logo.sh" ||
+  warn "The boot and login logo is not installed; run tools/login-logo.sh to try again."
+
 # --- apply --------------------------------------------------------------------
 if ((apply)); then
   say "Applying $THEME_DISPLAY"
@@ -155,7 +162,6 @@ $THEME_DISPLAY is set up.
 
   omarchy theme bg next        cycle the six wallpapers
   omarchy system lock          one of four unlock scenes, at random
-  omarchy plymouth switcher    boot and login screen (asks for sudo)
 
 Also here, each optional:
 

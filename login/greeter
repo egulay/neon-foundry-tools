@@ -1,0 +1,27 @@
+#!/bin/bash
+# Omarchy's login screen with the Neon Foundry lattice for its logo. greetd
+# runs this in place of Omarchy's default/splash/greeter, with the same
+# argument, the user to sign in.
+#
+# Each time, it copies Omarchy's current login screen into the greeter's
+# runtime directory, swaps in the logo, points Omarchy's greeter and its
+# Hyprland config at the copy, and runs that. If Omarchy's files are not the
+# ones this logo was made for, it runs Omarchy's own greeter unchanged: a
+# logo that no longer fits would leave the login screen black.
+
+splash=/usr/share/omarchy/default/splash
+here=/usr/local/share/neon-foundry/login
+copy=${XDG_RUNTIME_DIR:-/tmp}/neon-foundry-login
+
+if [[ -n $XDG_RUNTIME_DIR ]] && (cd "$splash" && sha256sum --quiet --check "$here/upstream.sha256") >/dev/null 2>&1; then
+  rm -rf "$copy"
+  if mkdir -p "$copy/ui" &&
+    cp "$splash"/ui/*.qml "$copy/ui/" &&
+    cp "$here/Logo.qml" "$here/logo.png" "$copy/ui/" &&
+    sed "s|$splash/ui/greeter.qml|$copy/ui/greeter.qml|" "$splash/greeter.lua" >"$copy/greeter.lua" &&
+    sed "s|--config $splash/greeter.lua|--config $copy/greeter.lua|" "$splash/greeter" >"$copy/greeter"; then
+    exec bash "$copy/greeter" "$@"
+  fi
+fi
+
+exec "$splash/greeter" "$@"

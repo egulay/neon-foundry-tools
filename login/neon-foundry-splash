@@ -1,0 +1,36 @@
+#!/bin/bash
+# mkinitcpio install hook: the lattice on Omarchy's boot splash.
+#
+# Runs right after Omarchy's omarchy-splash hook (zz-neon-foundry-splash.conf
+# puts it there) and swaps one file in the image: the splash's Logo.qml, for
+# one that draws the theme's lattice. Everything else in the splash, the
+# unlock prompt included, is Omarchy's.
+#
+# This screen is where the disk password is typed. A logo file that no longer
+# fits Omarchy's splash would not crash it, which would fall back to a text
+# prompt: it would leave a black screen with nowhere to type. So the swap is
+# made only while Omarchy's splash files are the ones this logo was made for,
+# and otherwise the image keeps Omarchy's own.
+
+build() {
+  local here=/usr/local/share/neon-foundry/login
+  local splash=/usr/share/omarchy/default/splash
+
+  if [[ " ${HOOKS[*]} " != *" omarchy-splash "* ]]; then
+    return 0
+  fi
+  if ! (cd "$splash" && grep ' ui/' "$here/upstream.sha256" | sha256sum --quiet --check -) >/dev/null 2>&1; then
+    warning "neon-foundry-splash: Omarchy's boot splash has changed since the Neon Foundry logo was made; keeping Omarchy's logo"
+    return 0
+  fi
+
+  add_file "$here/Logo.qml" /usr/lib/omarchy-splash/ui/Logo.qml 644
+  add_file "$here/logo.png" /usr/lib/omarchy-splash/ui/logo.png 644
+}
+
+help() {
+  cat <<HELPEOF
+Draws the Neon Foundry lattice in place of the Omarchy logo on the boot
+splash. Goes right after omarchy-splash in HOOKS.
+HELPEOF
+}

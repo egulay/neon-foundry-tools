@@ -1,7 +1,8 @@
 #!/bin/bash
 # Take Neon Foundry's extras out again.
 #
-#   ./uninstall.sh                      stock unlock screen back; theme link removed
+#   ./uninstall.sh                      stock unlock screen and boot/login logo back;
+#                                       theme link removed
 #   ./uninstall.sh --keep-theme         leave the theme installed
 #   ./uninstall.sh --remove-lock-clone  also drop the lock clone, back to omarchy.lock
 #
@@ -76,6 +77,12 @@ if [[ -d $lock_dir ]]; then
   fi
   omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
   omarchy restart shell >/dev/null 2>&1 || true
+fi
+
+# --- the boot and login logo --------------------------------------------------
+if [[ -d /usr/local/share/neon-foundry/login ]]; then
+  "$SOURCE_DIR/tools/login-logo.sh" --revert ||
+    warn "The boot and login logo is still in place; run tools/login-logo.sh --revert to try again."
 fi
 
 warn "If this theme is still applied, pick another with: omarchy theme set <name>"

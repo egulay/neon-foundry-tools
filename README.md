@@ -122,18 +122,65 @@ desktop reads from that copy, so a regenerated image sits unseen until then.
 Note that `omarchy theme set` also steps to the next wallpaper every time it
 runs.
 
+### Intros
+
+```bash
+python3 -I tools/gen_intros.py                     # all four, into the theme
+python3 -I tools/gen_intros.py --only 05-patrol
+```
+
+Omarchy plays `backgrounds/intros/<name>.mp4` once when the session starts,
+and again when the theme or that wallpaper is chosen, then hands over to the
+still. Four of the wallpapers have one, each the matching unlock scene played
+out on it: the saucer drifting in over the abduction, the crew walking to
+their posts, the snake coming out of the wormhole, and the cat, the lamb and
+the devil on the off-shift wallpaper. Six seconds, H.264, no sound.
+
+Every character finishes where its wallpaper has it, so the hand-over shows
+no jump. The renderer draws each scene again from the same `--size` and
+`--seed` as `gen_backgrounds.py`: after regenerating the wallpapers with other
+values, give the same ones here. Frames are drawn in Python on every core;
+ffmpeg lays the vignette and the caption on top and encodes.
+`omarchy theme bg intro toggle` turns intros off.
+
 ## Boot and login screen
+
+```bash
+./tools/login-logo.sh            # the lattice in place of the Omarchy logo
+./tools/login-logo.sh --revert
+```
+
+Since 4.6 Omarchy draws the boot splash, where the disk password is typed,
+and the login screen itself, in Quickshell. It takes the four colours from
+`colors.toml` and draws its own logo, so a theme's `unlock.png` is no longer
+read. `login-logo.sh` swaps that one file, `Logo.qml`, for `login/Logo.qml`,
+which draws the theme's `unlock.png` above Omarchy's lock and password field,
+at its own size and never recoloured. Omarchy's files stay untouched:
+
+- **Boot splash:** a mkinitcpio hook, `/etc/initcpio/install/neon-foundry-splash`,
+  runs right after `omarchy-splash` and puts the two files into the boot
+  image. The script rebuilds the images.
+- **Login screen:** greetd starts `login/greeter`, which runs Omarchy's greeter
+  on a copy of its screen with the same file swapped. With autologin, this
+  screen shows only after logging out. `omarchy system login` rewrites
+  greetd's configuration, which brings Omarchy's logo back until the script
+  runs again.
+
+Both swap only while Omarchy's files match `login/upstream.sha256`. On the
+boot splash a logo file that no longer fits would not crash it, which would
+fall back to a text prompt: it would leave a black screen with nowhere to
+type the password. So after an Omarchy update that changes these screens,
+Omarchy's own logo shows until the hashes are checked and updated. The
+install script warns when that is the case.
 
 ```bash
 python3 -I tools/gen_logo.py
 ```
 
-writes two files into the theme: `unlock.png`, the lattice, which Omarchy
-centres above the password entry on the Plymouth splash and the SDDM greeter
-(copied as `logo.png`, never recoloured), and `preview-unlock.png`, the
-1920×1080 mock whose presence lists the theme in `omarchy plymouth switcher`.
-Background and entry colours are not stored in either: Omarchy reads them from
-`colors.toml` when it applies them.
+draws `unlock.png`, the lattice, into the theme, and `preview-unlock.png`, a
+1920×1080 mock of the screen. The mock borrows the lock and entry images from
+Omarchy's SDDM theme, which 4.6 no longer ships; without them it comes out
+with the lattice alone.
 
 ## Matching GTK apps to the bar
 
@@ -191,9 +238,15 @@ workspace.
 ## Layout
 
 ```
-install.sh           theme if missing, glow, unlock screens
+install.sh           theme if missing, glow, unlock screens, boot/login logo
 uninstall.sh         reverse it
 hyprland.lua         the focused-window glow, copied into a linked theme
+login/
+  Logo.qml           the lattice, in place of Omarchy's splash logo
+  neon-foundry-splash  mkinitcpio hook that puts it into the boot image
+  zz-neon-foundry-splash.conf  places that hook after omarchy-splash
+  greeter            greetd's login screen, with the same swap
+  upstream.sha256    the Omarchy files the swap was made for
 lock/
   LockView.qml       Omarchy's view + one Neon Foundry block
   FoundryScene.qml   picks a scene at random
@@ -203,7 +256,9 @@ lock/
   Scene*.qml         the four scenes
 tools/
   gen_backgrounds.py wallpapers
+  gen_intros.py      the wallpapers' intro videos
   gen_logo.py        boot/login assets
+  login-logo.sh      puts the lattice on the boot and login screens
   sprites.py         sprite data        canvas.py  RGB buffer + PNG writer
   gtk-match-bar.sh   gtk-theme-colors.sh
   browser-theme.sh   firefox-theme.sh
